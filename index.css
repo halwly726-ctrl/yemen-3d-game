@@ -1,0 +1,507 @@
+@import "tailwindcss";
+
+@custom-variant short (@media (max-height: 520px));
+
+@theme {
+  --font-sans: "Tajawal", system-ui, sans-serif;
+  --font-display: "Aref Ruqaa", "Tajawal", serif;
+}
+
+/* ---------- fonts (inlined into the single-file build) ---------- */
+@font-face {
+  font-family: "Aref Ruqaa";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/aref-ruqaa/files/aref-ruqaa-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Aref Ruqaa";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/aref-ruqaa/files/aref-ruqaa-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Tajawal";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/tajawal/files/tajawal-arabic-500-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Tajawal";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/tajawal/files/tajawal-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Tajawal";
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/tajawal/files/tajawal-arabic-800-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Tajawal";
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/tajawal/files/tajawal-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #2a150b;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.game-canvas {
+  display: block;
+  touch-action: none;
+}
+
+.game-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* CSS2DRenderer positions from the top-left corner; without this, RTL pushes labels off-screen. */
+.game-labels > * {
+  top: 0;
+  left: 0;
+}
+
+.vignette {
+  background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(30, 10, 2, 0.42) 100%);
+}
+
+/* ---------- 3D-anchored labels ---------- */
+.station-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px 2px 8px;
+  border-radius: 999px;
+  background: rgba(45, 20, 8, 0.86);
+  border: 1.5px solid #e2b258;
+  color: #ffedc4;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.station-label i {
+  --p: 100%;
+  position: relative;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: conic-gradient(#57c26f var(--p), rgba(255, 255, 255, 0.22) 0);
+}
+.station-label i::after {
+  content: attr(data-n);
+  position: absolute;
+  inset: 2.5px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2d1408;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+}
+.station-label.locked {
+  padding: 2px 8px;
+  background: rgba(45, 20, 8, 0.68);
+  border-color: rgba(226, 178, 88, 0.55);
+  color: #e6d0ac;
+  font-size: 10px;
+  pointer-events: none;
+}
+.station-label.locked svg {
+  width: 11px;
+  height: 11px;
+  fill: #e2b258;
+}
+.station-label.empty {
+  border-color: #9a7a62;
+  color: #cdb49a;
+}
+.station-label.empty i {
+  background: conic-gradient(#f0a22e var(--p), rgba(255, 255, 255, 0.18) 0);
+}
+
+.bubble {
+  position: relative;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background: #fffaf0;
+  border: 2px solid #c9973f;
+  box-shadow: 0 6px 14px rgba(30, 10, 0, 0.35);
+  pointer-events: auto;
+  cursor: pointer;
+  color: #43210f;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  background: #fffaf0;
+  border: solid #c9973f;
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+.bubble.think {
+  display: flex;
+  gap: 4px;
+  padding: 9px 11px;
+}
+.bubble.think b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a9713c;
+  animation: dot 0.9s infinite ease-in-out;
+}
+.bubble.think b:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.bubble.think b:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.bubble.order {
+  padding: 3px 5px 5px;
+}
+.bubble.order .items {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.bubble.order figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  min-width: 46px;
+}
+.bubble.order img {
+  width: 44px;
+  height: 44px;
+  margin-bottom: -5px;
+}
+.bubble.order figcaption {
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.bubble.order figure.done {
+  opacity: 0.45;
+}
+.bubble.order figure.done::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  color: #15803d;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+.bubble .bar {
+  height: 6px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e8d9b8;
+  direction: rtl;
+}
+.bubble .bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #2f9e5b;
+  transform-origin: right center;
+}
+.bubble.urgent {
+  border-color: #d8342c;
+  animation: shake 0.5s infinite;
+}
+.bubble .call {
+  width: max-content;
+  max-width: 190px;
+  margin: 0 auto;
+  padding: 1px 5px 2px;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.4;
+  text-align: center;
+  color: #8e2316;
+}
+.bubble.coins .due {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.bubble.coins {
+  padding: 4px 10px 4px 5px;
+  background: #fff1c2;
+  font-size: 12px;
+  font-weight: 800;
+  animation: bob 0.9s infinite ease-in-out alternate;
+}
+.bubble.coins::after {
+  background: #fff1c2;
+}
+.bubble.coins em {
+  font-style: normal;
+}
+.bubble.coins em {
+  white-space: nowrap;
+}
+.bubble.coins img {
+  width: 47px;
+  height: 22px;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(60, 25, 5, 0.45);
+  rotate: -4deg;
+}
+
+.station-label img {
+  display: none;
+  width: 21px;
+  height: 21px;
+  margin: -2px 0;
+}
+
+/* Small screens: pictures instead of names, so labels never collide. */
+@media (max-width: 700px), (max-height: 520px) {
+  .station-label {
+    font-size: 9px;
+    padding: 1px 1px 1px 3px;
+    gap: 1px;
+  }
+  .station-label img {
+    display: block;
+  }
+  .station-label:not(.locked) span,
+  .station-label em {
+    display: none;
+  }
+  .station-label i {
+    width: 16px;
+    height: 16px;
+  }
+  .station-label i::after {
+    inset: 2px;
+    font-size: 9px;
+  }
+  .station-label.locked {
+    padding: 1px 5px;
+    font-size: 9px;
+  }
+  .bubble {
+    border-radius: 12px;
+  }
+  .bubble.order {
+    padding: 1px 3px 4px;
+  }
+  .bubble.order figure {
+    min-width: 28px;
+  }
+  .bubble.order img {
+    width: 30px;
+    height: 30px;
+    margin-bottom: -3px;
+  }
+  .bubble.order figcaption {
+    display: none;
+  }
+  .bubble.order figure.done::after {
+    top: 3px;
+    font-size: 24px;
+  }
+  .bubble .bar {
+    height: 5px;
+    margin-top: 2px;
+  }
+  .bubble .call {
+    max-width: 128px;
+    padding: 0 3px 1px;
+    font-size: 10px;
+  }
+}
+
+.station-label em {
+  font-style: normal;
+}
+
+.float span {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #3a1606,
+    0 0 3px #3a1606,
+    0 2px 4px rgba(0, 0, 0, 0.5);
+  animation: rise 1.25s ease-out forwards;
+}
+.float img {
+  display: block;
+  width: 64px;
+  height: 30px;
+  margin: 0 auto 2px;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.float.good span {
+  color: #8df29a;
+}
+.float.coin span {
+  color: #ffd84d;
+}
+.float.bad span {
+  color: #ff8b7e;
+}
+.float.love span {
+  color: #ffd3e0;
+  font-size: 16px;
+}
+
+/* ---------- animations ---------- */
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.15);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(1);
+  }
+}
+@keyframes dot {
+  50% {
+    transform: translateY(-4px);
+    opacity: 0.5;
+  }
+}
+@keyframes bob {
+  to {
+    translate: 0 -5px;
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -4deg;
+  }
+  75% {
+    rotate: 4deg;
+  }
+}
+@keyframes pop {
+  0% {
+    scale: 1.35;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes damage {
+  0% {
+    box-shadow: inset 0 0 90px 30px rgba(220, 30, 20, 0.75);
+  }
+  100% {
+    box-shadow: inset 0 0 90px 30px rgba(220, 30, 20, 0);
+  }
+}
+@keyframes starIn {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-60deg);
+  }
+}
+@keyframes ready {
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 214, 120, 0.35);
+  }
+}
+
+.score-pop {
+  animation: pop 0.25s ease-out;
+}
+.card-in {
+  animation: cardIn 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.toast {
+  animation: toast 2.2s ease forwards;
+}
+.damage-flash {
+  animation: damage 0.8s ease-out forwards;
+}
+.star-in {
+  animation: starIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.action-ready {
+  animation: ready 1s infinite;
+}
